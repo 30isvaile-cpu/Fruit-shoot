@@ -5,334 +5,218 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FRUIT BLASTER FPS</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --gold: #ffd700;
+    --gold2: #ff9900;
+    --red: #ff3333;
+    --cyan: #00e5ff;
+    --green: #00ff88;
+    --bg: #070b07;
+    --panel: rgba(10,20,10,0.92);
+    --border: rgba(255,220,50,0.18);
+  }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); overflow: hidden; font-family: 'Rajdhani', sans-serif; cursor: none; user-select: none; }
+  #gameCanvas { display: block; position: absolute; top: 0; left: 0; }
 
-  body {
-    background: #0a0a0a;
-    overflow: hidden;
-    font-family: 'Rajdhani', sans-serif;
-    cursor: none;
-    user-select: none;
-  }
-
-  #gameCanvas {
-    display: block;
-    position: absolute;
-    top: 0; left: 0;
-  }
-
-  /* Custom crosshair */
-  #crosshair {
-    position: fixed;
-    pointer-events: none;
-    z-index: 100;
-    transform: translate(-50%, -50%);
-    transition: transform 0.05s;
-  }
-  #crosshair.shoot {
-    transform: translate(-50%, -50%) scale(1.4);
-  }
+  /* CROSSHAIR */
+  #crosshair { position: fixed; pointer-events: none; z-index: 100; transform: translate(-50%,-50%); transition: transform 0.05s; }
+  #crosshair.shoot { transform: translate(-50%,-50%) scale(1.5); }
 
   /* HUD */
-  #hud {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 18px 28px;
-    pointer-events: none;
-    z-index: 50;
-  }
-  #score-block {
-    display: flex;
-    flex-direction: column;
-  }
-  #score-label {
-    font-family: 'Bebas Neue', cursive;
-    font-size: 13px;
-    letter-spacing: 4px;
-    color: rgba(255,200,50,0.7);
-    text-transform: uppercase;
-  }
-  #score {
-    font-family: 'Bebas Neue', cursive;
-    font-size: 56px;
-    color: #fff;
-    line-height: 1;
-    text-shadow: 0 0 20px rgba(255,200,50,0.5);
-  }
-  #combo-block {
-    text-align: center;
-  }
-  #combo {
-    font-family: 'Bebas Neue', cursive;
-    font-size: 38px;
-    color: #ff4444;
-    text-shadow: 0 0 15px rgba(255,68,68,0.8);
-    transition: all 0.1s;
-  }
-  #combo.pop {
-    transform: scale(1.3);
-    color: #ffaa00;
-  }
-  #lives-block {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-  }
-  #lives-label {
-    font-family: 'Bebas Neue', cursive;
-    font-size: 13px;
-    letter-spacing: 4px;
-    color: rgba(255,100,100,0.7);
-  }
-  #lives {
-    display: flex;
-    gap: 8px;
-  }
-  .life-icon {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #ff6666, #cc0000);
-    box-shadow: 0 0 8px rgba(255,0,0,0.6);
-    transition: all 0.3s;
-  }
-  .life-icon.lost {
-    background: #222;
-    box-shadow: none;
-  }
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 22px; pointer-events: none; z-index: 50; }
+  #score-block { display: flex; flex-direction: column; }
+  #score-label { font-family: 'Bebas Neue'; font-size: 12px; letter-spacing: 4px; color: rgba(255,200,50,0.7); }
+  #score { font-family: 'Bebas Neue'; font-size: 52px; color: #fff; line-height: 1; text-shadow: 0 0 20px rgba(255,200,50,0.5); }
+  #coin-hud { font-family: 'Bebas Neue'; font-size: 22px; color: var(--gold); letter-spacing: 2px; margin-top: 2px; text-shadow: 0 0 10px rgba(255,215,0,0.6); }
+  #combo-block { text-align: center; pointer-events: none; }
+  #combo { font-family: 'Bebas Neue'; font-size: 36px; color: #ff4444; text-shadow: 0 0 15px rgba(255,68,68,0.8); transition: all 0.1s; }
+  #combo.pop { transform: scale(1.3); color: #ffaa00; }
+  #lives-block { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #lives-label { font-family: 'Bebas Neue'; font-size: 12px; letter-spacing: 4px; color: rgba(255,100,100,0.7); }
+  #lives { display: flex; gap: 8px; }
+  .life-icon { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6666, #cc0000); box-shadow: 0 0 8px rgba(255,0,0,0.6); transition: all 0.3s; }
+  .life-icon.lost { background: #222; box-shadow: none; }
 
-  /* Ammo bar */
-  #ammo-bar {
-    position: fixed;
-    bottom: 28px;
-    right: 28px;
-    display: flex;
-    gap: 5px;
-    align-items: center;
-    pointer-events: none;
-    z-index: 50;
-  }
-  #ammo-label {
-    font-family: 'Bebas Neue', cursive;
-    font-size: 14px;
-    letter-spacing: 3px;
-    color: rgba(180,220,255,0.6);
-    margin-right: 8px;
-  }
-  .bullet-icon {
-    width: 6px;
-    height: 18px;
-    border-radius: 3px 3px 2px 2px;
-    background: linear-gradient(to bottom, #ffe566, #bb9900);
-    box-shadow: 0 0 4px rgba(255,220,50,0.4);
-    transition: all 0.2s;
-  }
-  .bullet-icon.spent {
-    background: #333;
-    box-shadow: none;
-    opacity: 0.4;
-  }
+  /* DIFFICULTY BADGE */
+  #diff-badge { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-family: 'Bebas Neue'; font-size: 13px; letter-spacing: 5px; padding: 4px 16px; border-radius: 3px; pointer-events: none; z-index: 51; }
+  #diff-badge.easy { color: #00ff88; border: 1px solid rgba(0,255,136,0.3); background: rgba(0,255,136,0.08); }
+  #diff-badge.hard { color: #ff8800; border: 1px solid rgba(255,136,0,0.3); background: rgba(255,136,0,0.08); }
+  #diff-badge.insane { color: #ff3333; border: 1px solid rgba(255,51,51,0.4); background: rgba(255,51,51,0.1); animation: flicker 1.2s infinite; }
+  @keyframes flicker { 0%,100%{opacity:1} 50%{opacity:0.7} }
 
-  /* Reload bar */
-  #reload-bar-wrap {
-    position: fixed;
-    bottom: 60px;
-    right: 28px;
-    width: 160px;
-    height: 4px;
-    background: rgba(255,255,255,0.1);
-    border-radius: 2px;
-    pointer-events: none;
-    z-index: 50;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
+  /* AMMO */
+  #ammo-bar { position: fixed; bottom: 24px; right: 24px; display: flex; gap: 4px; align-items: center; pointer-events: none; z-index: 50; flex-wrap: wrap; max-width: 300px; justify-content: flex-end; }
+  #ammo-label { font-family: 'Bebas Neue'; font-size: 13px; letter-spacing: 3px; color: rgba(180,220,255,0.6); margin-right: 6px; }
+  .bullet-icon { width: 5px; height: 16px; border-radius: 3px 3px 2px 2px; background: linear-gradient(to bottom, #ffe566, #bb9900); box-shadow: 0 0 4px rgba(255,220,50,0.4); transition: all 0.2s; }
+  .bullet-icon.spent { background: #333; box-shadow: none; opacity: 0.35; }
+
+  /* RELOAD */
+  #reload-bar-wrap { position: fixed; bottom: 54px; right: 24px; width: 150px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; pointer-events: none; z-index: 50; opacity: 0; transition: opacity 0.3s; }
   #reload-bar-wrap.active { opacity: 1; }
-  #reload-bar-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #00ccff, #66eeff);
-    border-radius: 2px;
-    transition: width 0.05s linear;
-  }
-  #reload-text {
-    position: fixed;
-    bottom: 72px;
-    right: 28px;
-    font-family: 'Bebas Neue', cursive;
-    font-size: 14px;
-    letter-spacing: 4px;
-    color: #00ccff;
-    pointer-events: none;
-    z-index: 50;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
+  #reload-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#00ccff,#66eeff); border-radius: 2px; }
+  #reload-text { position: fixed; bottom: 64px; right: 24px; font-family: 'Bebas Neue'; font-size: 13px; letter-spacing: 4px; color: #00ccff; pointer-events: none; z-index: 50; opacity: 0; transition: opacity 0.3s; }
   #reload-text.active { opacity: 1; }
 
-  /* Screens */
-  .screen {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 200;
-    background: rgba(0,0,0,0.88);
-    backdrop-filter: blur(6px);
-  }
-  .screen h1 {
-    font-family: 'Bebas Neue', cursive;
-    font-size: clamp(60px, 10vw, 110px);
-    letter-spacing: 6px;
-    color: #fff;
-    text-shadow: 0 0 40px rgba(255,200,0,0.5), 0 4px 0 rgba(0,0,0,0.5);
-    margin-bottom: 10px;
-  }
-  .screen h2 {
-    font-family: 'Bebas Neue', cursive;
-    font-size: clamp(28px, 4vw, 44px);
-    letter-spacing: 4px;
-    color: rgba(255,200,50,0.9);
-    margin-bottom: 30px;
-  }
-  .screen p {
-    font-size: 16px;
-    color: rgba(255,255,255,0.6);
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    text-align: center;
-  }
-  .btn {
-    margin-top: 32px;
-    padding: 16px 52px;
-    font-family: 'Bebas Neue', cursive;
-    font-size: 28px;
-    letter-spacing: 5px;
-    color: #000;
-    background: linear-gradient(135deg, #ffe566, #ff9900);
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    box-shadow: 0 0 30px rgba(255,180,0,0.5);
-    transition: all 0.15s;
-  }
-  .btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 50px rgba(255,180,0,0.8);
-  }
-  .fruit-showcase {
-    display: flex;
-    gap: 16px;
-    margin: 20px 0;
-    font-size: 36px;
-  }
+  /* GUN NAME HUD */
+  #gun-name-hud { position: fixed; bottom: 24px; left: 24px; pointer-events: none; z-index: 50; }
+  #gun-name-hud .gn { font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: 3px; color: rgba(255,255,255,0.85); }
+  #gun-name-hud .gt { font-size: 12px; letter-spacing: 3px; color: rgba(255,200,50,0.6); font-family: 'Bebas Neue'; }
+
+  /* FLASH */
+  #flash { position: fixed; inset: 0; pointer-events: none; z-index: 150; opacity: 0; background: white; }
+  #miss-flash { position: fixed; inset: 0; pointer-events: none; z-index: 149; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0.3) 0%, transparent 70%); border: 4px solid rgba(255,0,0,0.5); }
+  #ground-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, rgba(255,100,100,0.6), transparent); pointer-events: none; z-index: 60; }
+
+  /* SCORE POPUPS */
+  .score-popup { position: fixed; font-family: 'Bebas Neue'; font-size: 30px; pointer-events: none; z-index: 90; text-shadow: 0 2px 8px rgba(0,0,0,0.8); animation: floatUp 0.9s ease-out forwards; }
+  .miss-popup { position: fixed; font-family: 'Bebas Neue'; font-size: 22px; color: #ff3333; pointer-events: none; z-index: 90; text-shadow: 0 2px 8px rgba(0,0,0,0.8); animation: floatUp 0.8s ease-out forwards; }
+  .coin-popup { position: fixed; font-family: 'Bebas Neue'; font-size: 20px; color: var(--gold); pointer-events: none; z-index: 90; text-shadow: 0 2px 6px rgba(0,0,0,0.9); animation: floatUp 0.8s ease-out forwards; }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-70px) scale(0.8)} }
+
+  /* ═══════════════════════════════════════════
+     SCREENS
+  ═══════════════════════════════════════════ */
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; background: rgba(0,0,0,0.93); backdrop-filter: blur(8px); }
   .hidden { display: none !important; }
 
-  /* Flash overlay */
-  #flash {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 150;
-    opacity: 0;
-    background: white;
-  }
-  #miss-flash {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 149;
-    opacity: 0;
-    background: radial-gradient(ellipse at center, rgba(255,0,0,0.3) 0%, transparent 70%);
-    border: 4px solid rgba(255,0,0,0.5);
-  }
+  /* ─── HOME SCREEN ─── */
+  #startScreen { gap: 0; }
+  .home-title { font-family: 'Bebas Neue'; font-size: clamp(56px,9vw,100px); letter-spacing: 6px; color: #fff; text-shadow: 0 0 40px rgba(255,200,0,0.6), 0 4px 0 rgba(0,0,0,0.5); margin-bottom: 2px; text-align: center; }
+  .home-sub { font-family: 'Bebas Neue'; font-size: clamp(20px,3vw,34px); letter-spacing: 5px; color: rgba(255,200,50,0.9); margin-bottom: 26px; }
+  .fruit-showcase { display: flex; gap: 10px; margin: 10px 0 22px; font-size: 32px; }
 
-  /* Weapon image bottom */
-  #weapon {
-    position: fixed;
-    bottom: -20px;
-    right: -20px;
-    width: 340px;
-    pointer-events: none;
-    z-index: 80;
-    transform-origin: bottom right;
-    transition: transform 0.08s;
-  }
-  #weapon.recoil {
-    transform: translate(8px, 12px) rotate(3deg);
-  }
+  /* NAV TABS */
+  .nav-tabs { display: flex; gap: 0; margin-bottom: 28px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .nav-tab { font-family: 'Bebas Neue'; font-size: 18px; letter-spacing: 4px; padding: 10px 32px; cursor: pointer; color: rgba(255,255,255,0.5); background: transparent; border: none; transition: all 0.2s; position: relative; }
+  .nav-tab:hover { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.04); }
+  .nav-tab.active { color: #000; background: linear-gradient(135deg, var(--gold), var(--gold2)); }
 
-  /* Score popup */
-  .score-popup {
-    position: fixed;
-    font-family: 'Bebas Neue', cursive;
-    font-size: 32px;
-    pointer-events: none;
-    z-index: 90;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-    animation: floatUp 0.9s ease-out forwards;
-  }
-  @keyframes floatUp {
-    0% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0; transform: translateY(-70px) scale(0.8); }
-  }
+  /* HOME PANEL */
+  #homePanel { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .home-desc { font-size: 15px; color: rgba(255,255,255,0.55); letter-spacing: 1px; text-align: center; margin-bottom: 4px; }
 
-  /* Miss text */
-  .miss-popup {
-    position: fixed;
-    font-family: 'Bebas Neue', cursive;
-    font-size: 24px;
-    color: #ff3333;
-    pointer-events: none;
-    z-index: 90;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-    animation: floatUp 0.8s ease-out forwards;
-  }
+  /* DIFFICULTY */
+  .diff-section { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .diff-label { font-family: 'Bebas Neue'; font-size: 14px; letter-spacing: 5px; color: rgba(255,255,255,0.4); margin-bottom: 2px; }
+  .diff-btns { display: flex; gap: 10px; }
+  .diff-btn { font-family: 'Bebas Neue'; font-size: 18px; letter-spacing: 3px; padding: 9px 26px; border: 1.5px solid; border-radius: 3px; cursor: pointer; transition: all 0.18s; background: transparent; }
+  .diff-btn[data-diff="easy"] { color: #00ff88; border-color: rgba(0,255,136,0.4); }
+  .diff-btn[data-diff="easy"].selected, .diff-btn[data-diff="easy"]:hover { background: rgba(0,255,136,0.15); border-color: #00ff88; }
+  .diff-btn[data-diff="hard"] { color: #ff8800; border-color: rgba(255,136,0,0.4); }
+  .diff-btn[data-diff="hard"].selected, .diff-btn[data-diff="hard"]:hover { background: rgba(255,136,0,0.15); border-color: #ff8800; }
+  .diff-btn[data-diff="insane"] { color: #ff3333; border-color: rgba(255,51,51,0.4); }
+  .diff-btn[data-diff="insane"].selected, .diff-btn[data-diff="insane"]:hover { background: rgba(255,51,51,0.15); border-color: #ff3333; }
 
-  /* Ground bar */
-  #ground-bar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, rgba(255,100,100,0.6), transparent);
-    pointer-events: none;
-    z-index: 60;
-  }
+  .btn { margin-top: 10px; padding: 15px 50px; font-family: 'Bebas Neue'; font-size: 26px; letter-spacing: 5px; color: #000; background: linear-gradient(135deg, var(--gold), var(--gold2)); border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 0 30px rgba(255,180,0,0.5); transition: all 0.15s; }
+  .btn:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(255,180,0,0.8); }
+
+  /* ─── SHOP PANEL ─── */
+  #shopPanel { display: none; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 820px; }
+  #shopPanel.active { display: flex; }
+  .shop-coins { font-family: 'Bebas Neue'; font-size: 28px; color: var(--gold); letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,215,0,0.5); margin-bottom: 4px; }
+  .guns-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; width: 100%; padding: 0 16px; max-height: 55vh; overflow-y: auto; }
+  .guns-grid::-webkit-scrollbar { width: 4px; }
+  .guns-grid::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+  .guns-grid::-webkit-scrollbar-thumb { background: rgba(255,200,50,0.3); border-radius: 2px; }
+
+  .gun-card { background: rgba(15,25,15,0.9); border: 1.5px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 8px; transition: all 0.2s; position: relative; overflow: hidden; cursor: pointer; }
+  .gun-card:hover { border-color: rgba(255,200,50,0.3); background: rgba(20,35,20,0.95); }
+  .gun-card.owned { border-color: rgba(0,255,136,0.3); }
+  .gun-card.equipped { border-color: var(--gold); box-shadow: 0 0 18px rgba(255,215,0,0.25); }
+  .gun-card.locked { opacity: 0.7; }
+  .gun-card-icon { font-size: 38px; text-align: center; }
+  .gun-card-name { font-family: 'Bebas Neue'; font-size: 20px; letter-spacing: 2px; color: #fff; }
+  .gun-card-desc { font-size: 12px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; line-height: 1.4; }
+  .gun-stats { display: flex; flex-direction: column; gap: 4px; }
+  .gun-stat { display: flex; align-items: center; gap: 6px; }
+  .gun-stat-label { font-size: 10px; letter-spacing: 2px; color: rgba(255,255,255,0.4); width: 52px; font-family: 'Bebas Neue'; }
+  .gun-stat-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+  .gun-stat-bar { height: 100%; border-radius: 2px; }
+  .gun-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .gun-price { font-family: 'Bebas Neue'; font-size: 16px; color: var(--gold); letter-spacing: 1px; }
+  .gun-price.free { color: var(--green); }
+  .gun-action { font-family: 'Bebas Neue'; font-size: 13px; letter-spacing: 2px; padding: 5px 14px; border-radius: 3px; border: none; cursor: pointer; transition: all 0.15s; }
+  .gun-action.buy { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #000; }
+  .gun-action.buy:hover { transform: scale(1.05); }
+  .gun-action.equip { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.4); }
+  .gun-action.equip:hover { background: rgba(0,255,136,0.25); }
+  .gun-action.equipped-tag { background: rgba(255,215,0,0.12); color: var(--gold); border: 1px solid rgba(255,215,0,0.3); cursor: default; }
+  .gun-action.locked-tag { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.3); cursor: default; }
+
+  /* GAME OVER */
+  #gameoverScreen { gap: 6px; }
+  #goTitle { font-family: 'Bebas Neue'; font-size: clamp(54px,9vw,96px); letter-spacing: 5px; color: #fff; text-shadow: 0 0 40px rgba(255,200,0,0.5); }
+  #goScore { font-family: 'Bebas Neue'; font-size: clamp(26px,4vw,42px); letter-spacing: 4px; color: rgba(255,200,50,0.9); }
+  #goHigh { color: var(--gold); font-size: 17px; letter-spacing: 2px; margin: 4px 0; }
+  .go-stats { display: flex; gap: 28px; margin: 10px 0; }
+  .go-stat { display: flex; flex-direction: column; align-items: center; }
+  .go-stat-val { font-family: 'Bebas Neue'; font-size: 32px; color: #fff; }
+  .go-stat-lab { font-size: 11px; letter-spacing: 3px; color: rgba(255,255,255,0.45); }
+  #goCoins { font-family: 'Bebas Neue'; font-size: 20px; color: var(--gold); letter-spacing: 2px; }
+  .go-btns { display: flex; gap: 14px; margin-top: 18px; }
+  .btn-secondary { padding: 12px 30px; font-family: 'Bebas Neue'; font-size: 20px; letter-spacing: 3px; color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.15); border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* CROSSHAIR types */
+  #crosshair svg { transition: all 0.05s; }
 </style>
 </head>
 <body>
 
-<!-- Screens -->
+<!-- START SCREEN -->
 <div id="startScreen" class="screen">
-  <h1>🍉 FRUIT BLASTER</h1>
-  <h2>FPS EDITION</h2>
-  <div class="fruit-showcase">🍎🍊🍋🍇🍓🍑🥭🍍🍌🍈</div>
-  <p>Shoot flying fruits before they hit the ground</p>
-  <p>Miss 3 fruits = Game Over &nbsp;|&nbsp; <b style="color:#ffcc00">30 rounds</b> per magazine</p>
-  <p>Build combos for bonus points!</p>
-  <button class="btn" onclick="startGame()">OPEN FIRE</button>
+  <div class="home-title">🍉 FRUIT BLASTER</div>
+  <div class="home-sub">FPS EDITION</div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('home')">PLAY</button>
+    <button class="nav-tab" onclick="switchTab('shop')">SHOP 🔫</button>
+  </div>
+
+  <!-- HOME PANEL -->
+  <div id="homePanel">
+    <div class="fruit-showcase">🍎🍊🍋🍇🍓🍑🥭🍍🍌🍒</div>
+    <div class="home-desc">Shoot flying fruits before they hit the ground<br>Miss 3 fruits = Game Over &nbsp;|&nbsp; Build combos for bonus points!</div>
+    <div class="diff-section">
+      <div class="diff-label">SELECT DIFFICULTY</div>
+      <div class="diff-btns">
+        <button class="diff-btn selected" data-diff="easy" onclick="selectDiff('easy')">EASY</button>
+        <button class="diff-btn" data-diff="hard" onclick="selectDiff('hard')">HARD</button>
+        <button class="diff-btn" data-diff="insane" onclick="selectDiff('insane')">INSANE 💀</button>
+      </div>
+    </div>
+    <button class="btn" onclick="startGame()">OPEN FIRE</button>
+  </div>
+
+  <!-- SHOP PANEL -->
+  <div id="shopPanel">
+    <div class="shop-coins">🪙 COINS: <span id="shopCoinCount">0</span></div>
+    <div class="guns-grid" id="gunsGrid"></div>
+  </div>
 </div>
 
+<!-- GAME OVER -->
 <div id="gameoverScreen" class="screen hidden">
-  <h1 id="goTitle">GAME OVER</h1>
-  <h2 id="goScore">SCORE: 0</h2>
-  <p id="goHigh" style="color:#ffcc00;font-size:18px;letter-spacing:2px;"></p>
-  <p id="goFruits"></p>
-  <p id="goAccuracy"></p>
-  <button class="btn" onclick="startGame()">PLAY AGAIN</button>
+  <div id="goTitle">GAME OVER</div>
+  <div id="goScore">SCORE: 0</div>
+  <div id="goHigh" style="color:var(--gold);font-size:17px;letter-spacing:2px;"></div>
+  <div id="goCoins"></div>
+  <div class="go-stats">
+    <div class="go-stat"><span class="go-stat-val" id="goFruits">0</span><span class="go-stat-lab">BLASTED</span></div>
+    <div class="go-stat"><span class="go-stat-val" id="goAcc">0%</span><span class="go-stat-lab">ACCURACY</span></div>
+    <div class="go-stat"><span class="go-stat-val" id="goMaxCombo">0</span><span class="go-stat-lab">MAX COMBO</span></div>
+  </div>
+  <div class="go-btns">
+    <button class="btn-secondary" onclick="openShopFromGameOver()">SHOP 🔫</button>
+    <button class="btn" onclick="startGame()">PLAY AGAIN</button>
+  </div>
 </div>
 
-<!-- Game canvas -->
+<!-- CANVAS -->
 <canvas id="gameCanvas"></canvas>
 
 <!-- HUD -->
@@ -340,10 +224,9 @@
   <div id="score-block">
     <span id="score-label">SCORE</span>
     <span id="score">0</span>
+    <span id="coin-hud">🪙 0</span>
   </div>
-  <div id="combo-block">
-    <span id="combo"></span>
-  </div>
+  <div id="combo-block"><span id="combo"></span></div>
   <div id="lives-block">
     <span id="lives-label">LIVES</span>
     <div id="lives">
@@ -353,38 +236,147 @@
     </div>
   </div>
 </div>
-
-<!-- Ammo -->
-<div id="ammo-bar">
-  <span id="ammo-label">AMMO</span>
-</div>
+<div id="diff-badge" class="easy">EASY</div>
+<div id="ammo-bar"><span id="ammo-label">AMMO</span></div>
 <div id="reload-text">RELOADING</div>
-<div id="reload-bar-wrap" id="reloadBar"><div id="reload-bar-fill"></div></div>
-
-<!-- Flash effects -->
+<div id="reload-bar-wrap"><div id="reload-bar-fill"></div></div>
+<div id="gun-name-hud"><div class="gt">EQUIPPED</div><div class="gn" id="equippedGunName">PISTOL</div></div>
 <div id="flash"></div>
 <div id="miss-flash"></div>
 <div id="ground-bar"></div>
 
-<!-- Crosshair SVG -->
+<!-- CROSSHAIR -->
 <div id="crosshair">
-  <svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+  <svg id="crosshairSvg" width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
     <circle cx="22" cy="22" r="10" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/>
     <circle cx="22" cy="22" r="2" fill="rgba(255,80,80,0.95)"/>
     <line x1="22" y1="2" x2="22" y2="12" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
     <line x1="22" y1="32" x2="22" y2="42" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
     <line x1="2" y1="22" x2="12" y2="22" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
     <line x1="32" y1="22" x2="42" y2="22" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
-    <circle cx="22" cy="22" r="16" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+    <circle cx="22" cy="22" r="16" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
   </svg>
 </div>
 
-<!-- Weapon (drawn on canvas instead) -->
-
 <script>
+// ═══════════════════════════════════════════════════════
+//  GUN DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const GUNS = [
+  {
+    id: 'pistol', name: 'PISTOL', icon: '🔫', price: 0,
+    desc: 'Reliable sidearm. Steady and dependable.',
+    ammo: 12, reloadTime: 1400, damage: 1, fireRate: 1,
+    hitRadius: 1.0, autoFire: false, spread: 0,
+    stats: { damage: 2, speed: 7, ammo: 3, special: 0 },
+    color: '#aaa',
+    crosshair: 'default'
+  },
+  {
+    id: 'revolver', name: 'REVOLVER', icon: '🪃', price: 150,
+    desc: 'Big stopping power, small cylinder. Every shot counts.',
+    ammo: 6, reloadTime: 2200, damage: 1, fireRate: 1,
+    hitRadius: 1.3, autoFire: false, spread: 0,
+    stats: { damage: 8, speed: 5, ammo: 1, special: 3 },
+    color: '#cc9900',
+    crosshair: 'revolver'
+  },
+  {
+    id: 'shotgun', name: 'SHOTGUN', icon: '💥', price: 300,
+    desc: 'Fires 5 pellets in a spread. Devastating at range.',
+    ammo: 8, reloadTime: 2600, damage: 1, fireRate: 1,
+    hitRadius: 1.15, autoFire: false, spread: 5, pellets: 5,
+    stats: { damage: 9, speed: 3, ammo: 2, special: 7 },
+    color: '#cc6600',
+    crosshair: 'wide'
+  },
+  {
+    id: 'uzi', name: 'UZI', icon: '🤖', price: 500,
+    desc: 'Full-auto spray. Keep the trigger held for chaos.',
+    ammo: 32, reloadTime: 1800, damage: 1, fireRate: 1,
+    hitRadius: 0.95, autoFire: true, spread: 1,
+    stats: { damage: 4, speed: 9, ammo: 8, special: 5 },
+    color: '#5599ff',
+    crosshair: 'wide'
+  },
+  {
+    id: 'sniper', name: 'SNIPER', icon: '🎯', price: 800,
+    desc: 'Pinpoint accuracy. Huge hitbox, tiny ammo.',
+    ammo: 5, reloadTime: 3000, damage: 1, fireRate: 1,
+    hitRadius: 1.6, autoFire: false, spread: 0,
+    stats: { damage: 10, speed: 2, ammo: 1, special: 8 },
+    color: '#33ff88',
+    crosshair: 'sniper'
+  },
+  {
+    id: 'dual', name: 'DUAL PISTOLS', icon: '🔫', price: 1200,
+    desc: 'Two guns, twice the style. Fires 2 shots per click.',
+    ammo: 24, reloadTime: 1600, damage: 1, fireRate: 1,
+    hitRadius: 1.05, autoFire: false, spread: 0, dual: true,
+    stats: { damage: 5, speed: 8, ammo: 6, special: 6 },
+    color: '#ff88ff',
+    crosshair: 'default'
+  },
+  {
+    id: 'minigun', name: 'MINIGUN', icon: '⚙️', price: 2500,
+    desc: 'Unlimited ammo, no reload. Pure destruction.',
+    ammo: 9999, reloadTime: 0, damage: 1, fireRate: 1,
+    hitRadius: 0.9, autoFire: true, spread: 2, infinite: true,
+    stats: { damage: 6, speed: 10, ammo: 10, special: 9 },
+    color: '#ff3333',
+    crosshair: 'wide'
+  },
+  {
+    id: 'laser', name: 'LASER RIFLE', icon: '🔴', price: 4000,
+    desc: 'Instant-hit beam. Pierces and hits multiple fruits.',
+    ammo: 10, reloadTime: 2000, damage: 1, fireRate: 1,
+    hitRadius: 999, autoFire: false, spread: 0, laser: true,
+    stats: { damage: 10, speed: 10, ammo: 2, special: 10 },
+    color: '#ff0055',
+    crosshair: 'sniper'
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════════════════
+let coins = parseInt(localStorage.getItem('fb_coins') || '0');
+let ownedGuns = JSON.parse(localStorage.getItem('fb_owned') || '["pistol"]');
+let equippedGunId = localStorage.getItem('fb_equipped') || 'pistol';
+let highScore = parseInt(localStorage.getItem('fb_highscore') || '0');
+
+function saveData() {
+  localStorage.setItem('fb_coins', coins);
+  localStorage.setItem('fb_owned', JSON.stringify(ownedGuns));
+  localStorage.setItem('fb_equipped', equippedGunId);
+  localStorage.setItem('fb_highscore', highScore);
+}
+
+function getGun(id) { return GUNS.find(g => g.id === id); }
+function equippedGun() { return getGun(equippedGunId) || GUNS[0]; }
+
+// ═══════════════════════════════════════════════════════
+//  CANVAS & GAME STATE
+// ═══════════════════════════════════════════════════════
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const crosshair = document.getElementById('crosshair');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+let fruits = [], particles = [], muzzleFlashes = [], splats = [];
+let score = 0, lives = 3, combo = 0, maxCombo = 0;
+let totalShots = 0, totalHits = 0;
+let ammo = 12, maxAmmo = 12, reloading = false, reloadProgress = 0;
+let reloadStart = 0, gameRunning = false;
+let mouseX = canvas.width/2, mouseY = canvas.height/2;
+let spawnTimer = 0, spawnInterval = 1400;
+let diffTimer = 0, fruitSpeed = 1;
+let lastFrame = 0, frameTime = 0;
+let sessionCoins = 0;
+let selectedDiff = 'easy';
+let autoFireInterval = null;
+let isMouseDown = false;
 const scoreEl = document.getElementById('score');
 const comboEl = document.getElementById('combo');
 const flashEl = document.getElementById('flash');
@@ -393,158 +385,340 @@ const ammoBar = document.getElementById('ammo-bar');
 const reloadBarWrap = document.getElementById('reload-bar-wrap');
 const reloadBarFill = document.getElementById('reload-bar-fill');
 const reloadText = document.getElementById('reload-text');
+const coinHud = document.getElementById('coin-hud');
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-window.addEventListener('resize', () => {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-});
+// ── DIFFICULTY CONFIGS ──────────────────────────────────
+const DIFF_CONFIG = {
+  easy:   { lives: 5, spawnInterval: 1800, speedMult: 0.7,  rampTime: 25000, rampSpeed: 0.12, rampSpawn: 60,  minSpawn: 900  },
+  hard:   { lives: 3, spawnInterval: 1200, speedMult: 1.0,  rampTime: 15000, rampSpeed: 0.18, rampSpawn: 80,  minSpawn: 550  },
+  insane: { lives: 2, spawnInterval: 700,  speedMult: 1.5,  rampTime: 8000,  rampSpeed: 0.28, rampSpawn: 100, minSpawn: 320  },
+};
 
-// ── GAME STATE ──────────────────────────────────────────────
-let fruits = [], particles = [], muzzleFlashes = [], splats = [];
-let score = 0, lives = 3, combo = 0, highScore = 0;
-let totalShots = 0, totalHits = 0;
-let ammo = 30, maxAmmo = 30, reloading = false, reloadProgress = 0;
-const RELOAD_TIME = 1800; // ms
-let reloadStart = 0;
-let gameRunning = false;
-let mouseX = canvas.width/2, mouseY = canvas.height/2;
-let spawnTimer = 0, spawnInterval = 1200;
-let fruitsSlipped = 0; // fruits hit ground
-let frameTime = 0, lastFrame = 0;
-let bgOffset = 0;
-
-// Difficulty ramp
-let diffTimer = 0;
-let fruitSpeed = 1;
-
-// ── FRUIT DEFINITIONS ────────────────────────────────────────
+// ── FRUIT TYPES ─────────────────────────────────────────
 const FRUIT_TYPES = [
-  { name:'Watermelon', emoji:'🍉', color:'#33cc44', innerColor:'#ff4466', radius:38, points:10, segments: true },
-  { name:'Apple',      emoji:'🍎', color:'#dd2222', innerColor:'#ffeeee', radius:28, points:15 },
-  { name:'Orange',     emoji:'🍊', color:'#ff8800', innerColor:'#ffe4aa', radius:30, points:15 },
-  { name:'Lemon',      emoji:'🍋', color:'#ffee00', innerColor:'#fffacc', radius:26, points:15 },
-  { name:'Grapes',     emoji:'🍇', color:'#8833cc', innerColor:'#ddaaff', radius:26, points:20 },
-  { name:'Strawberry', emoji:'🍓', color:'#ff2255', innerColor:'#ffccdd', radius:24, points:20 },
-  { name:'Peach',      emoji:'🍑', color:'#ffaa66', innerColor:'#ffe5cc', radius:28, points:15 },
-  { name:'Mango',      emoji:'🥭', color:'#ffbb00', innerColor:'#fff0aa', radius:32, points:20 },
-  { name:'Pineapple',  emoji:'🍍', color:'#ffcc00', innerColor:'#fff7cc', radius:34, points:25 },
-  { name:'Banana',     emoji:'🍌', color:'#ffe066', innerColor:'#fffde0', radius:24, points:10 },
-  { name:'Melon',      emoji:'🍈', color:'#99cc55', innerColor:'#eeffcc', radius:34, points:15 },
-  { name:'Cherry',     emoji:'🍒', color:'#cc1133', innerColor:'#ffccdd', radius:20, points:30 },
-  { name:'Blueberry',  emoji:'🫐', color:'#334dcc', innerColor:'#ccd5ff', radius:22, points:25 },
-  { name:'Kiwi',       emoji:'🥝', color:'#558800', innerColor:'#ccff88', radius:26, points:20 },
-  { name:'Pear',       emoji:'🍐', color:'#99cc44', innerColor:'#eeffcc', radius:28, points:15 },
+  { name:'Watermelon', emoji:'🍉', color:'#33cc44', innerColor:'#ff4466', radius:38, points:10, coins:3 },
+  { name:'Apple',      emoji:'🍎', color:'#dd2222', innerColor:'#ffeeee', radius:28, points:15, coins:2 },
+  { name:'Orange',     emoji:'🍊', color:'#ff8800', innerColor:'#ffe4aa', radius:30, points:15, coins:2 },
+  { name:'Lemon',      emoji:'🍋', color:'#ffee00', innerColor:'#fffacc', radius:26, points:15, coins:2 },
+  { name:'Grapes',     emoji:'🍇', color:'#8833cc', innerColor:'#ddaaff', radius:26, points:20, coins:3 },
+  { name:'Strawberry', emoji:'🍓', color:'#ff2255', innerColor:'#ffccdd', radius:24, points:20, coins:3 },
+  { name:'Peach',      emoji:'🍑', color:'#ffaa66', innerColor:'#ffe5cc', radius:28, points:15, coins:2 },
+  { name:'Mango',      emoji:'🥭', color:'#ffbb00', innerColor:'#fff0aa', radius:32, points:20, coins:3 },
+  { name:'Pineapple',  emoji:'🍍', color:'#ffcc00', innerColor:'#fff7cc', radius:34, points:25, coins:4 },
+  { name:'Banana',     emoji:'🍌', color:'#ffe066', innerColor:'#fffde0', radius:24, points:10, coins:2 },
+  { name:'Melon',      emoji:'🍈', color:'#99cc55', innerColor:'#eeffcc', radius:34, points:15, coins:2 },
+  { name:'Cherry',     emoji:'🍒', color:'#cc1133', innerColor:'#ffccdd', radius:20, points:30, coins:5 },
+  { name:'Blueberry',  emoji:'🫐', color:'#334dcc', innerColor:'#ccd5ff', radius:22, points:25, coins:4 },
+  { name:'Kiwi',       emoji:'🥝', color:'#558800', innerColor:'#ccff88', radius:26, points:20, coins:3 },
+  { name:'Pear',       emoji:'🍐', color:'#99cc44', innerColor:'#eeffcc', radius:28, points:15, coins:2 },
+  // RARE golden fruit
+  { name:'Golden Apple', emoji:'🌟', color:'#ffd700', innerColor:'#fffacc', radius:24, points:100, coins:20, rare:true },
 ];
 
-// ── SPAWN ─────────────────────────────────────────────────────
-function spawnFruit() {
-  const type = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
-  const r = type.radius;
-  const x = r + Math.random() * (canvas.width - r*2);
-  const speedMult = fruitSpeed * (0.85 + Math.random() * 0.6);
-  const vy = (2.5 + Math.random() * 2.0) * speedMult;
-  const vx = (Math.random() - 0.5) * 1.2 * speedMult;
-  const spin = (Math.random() - 0.5) * 0.06;
-  const startY = -r - 20;
-  fruits.push({ ...type, x, y: startY, vx, vy, spin, angle: Math.random() * Math.PI * 2,
-    alive: true, hit: false, hitTime: 0, opacity: 1, scale: 1, id: Math.random() });
+// ═══════════════════════════════════════════════════════
+//  UI / TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0&&tab==='home')||(i===1&&tab==='shop'));
+  });
+  document.getElementById('homePanel').style.display = tab === 'home' ? 'flex' : 'none';
+  const sp = document.getElementById('shopPanel');
+  sp.style.display = tab === 'shop' ? 'flex' : 'none';
+  if (tab === 'shop') renderShop();
 }
 
-// ── PARTICLES ────────────────────────────────────────────────
-function spawnParticles(x, y, color, innerColor) {
-  // Juice chunks
-  for (let i = 0; i < 18; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 3 + Math.random() * 9;
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 3,
-      radius: 3 + Math.random() * 8,
-      color: Math.random() < 0.5 ? color : innerColor,
-      life: 1, decay: 0.025 + Math.random() * 0.02,
-      gravity: 0.35, type: 'chunk'
-    });
+function selectDiff(d) {
+  selectedDiff = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('selected', b.dataset.diff === d));
+}
+
+function openShopFromGameOver() {
+  document.getElementById('gameoverScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.remove('hidden');
+  switchTab('shop');
+}
+
+// ── SHOP RENDER ─────────────────────────────────────────
+function renderShop() {
+  document.getElementById('shopCoinCount').textContent = coins;
+  const grid = document.getElementById('gunsGrid');
+  grid.innerHTML = '';
+  GUNS.forEach(gun => {
+    const owned = ownedGuns.includes(gun.id);
+    const equipped = equippedGunId === gun.id;
+    const canAfford = coins >= gun.price;
+    const card = document.createElement('div');
+    card.className = 'gun-card' + (equipped?' equipped':owned?' owned':' locked');
+    const statColors = { damage:'#ff5555', speed:'#55aaff', ammo:'#ffcc00', special:'#cc88ff' };
+    card.innerHTML = `
+      <div class="gun-card-icon">${gun.icon}</div>
+      <div class="gun-card-name">${gun.name}</div>
+      <div class="gun-card-desc">${gun.desc}</div>
+      <div class="gun-stats">
+        ${Object.entries(gun.stats).map(([k,v])=>`
+          <div class="gun-stat">
+            <span class="gun-stat-label">${k.toUpperCase()}</span>
+            <div class="gun-stat-bar-wrap"><div class="gun-stat-bar" style="width:${v*10}%;background:${statColors[k]}"></div></div>
+          </div>`).join('')}
+      </div>
+      <div class="gun-card-footer">
+        <span class="gun-price${gun.price===0?' free':''}">${gun.price===0?'FREE':'🪙 '+gun.price}</span>
+        ${equipped
+          ? `<button class="gun-action equipped-tag">EQUIPPED</button>`
+          : owned
+            ? `<button class="gun-action equip" onclick="equipGun('${gun.id}')">EQUIP</button>`
+            : canAfford
+              ? `<button class="gun-action buy" onclick="buyGun('${gun.id}')">BUY</button>`
+              : `<button class="gun-action locked-tag">🔒 ${gun.price}</button>`}
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function buyGun(id) {
+  const gun = getGun(id);
+  if (!gun || ownedGuns.includes(id) || coins < gun.price) return;
+  coins -= gun.price;
+  ownedGuns.push(id);
+  equippedGunId = id;
+  saveData();
+  renderShop();
+}
+
+function equipGun(id) {
+  if (!ownedGuns.includes(id)) return;
+  equippedGunId = id;
+  saveData();
+  renderShop();
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME START / END
+// ═══════════════════════════════════════════════════════
+function startGame() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameoverScreen').classList.add('hidden');
+
+  const cfg = DIFF_CONFIG[selectedDiff];
+  fruits = []; particles = []; muzzleFlashes = []; splats = [];
+  score = 0; lives = cfg.lives; combo = 0; maxCombo = 0;
+  totalShots = 0; totalHits = 0; sessionCoins = 0;
+  spawnTimer = 0; spawnInterval = cfg.spawnInterval;
+  fruitSpeed = cfg.speedMult; diffTimer = 0;
+  reloading = false;
+
+  const gun = equippedGun();
+  ammo = gun.infinite ? 9999 : gun.ammo;
+  maxAmmo = gun.infinite ? 9999 : gun.ammo;
+
+  // Build lives UI
+  const livesEl = document.getElementById('lives');
+  livesEl.innerHTML = '';
+  for (let i = 0; i < lives; i++) {
+    const d = document.createElement('div');
+    d.className = 'life-icon';
+    d.id = 'life' + i;
+    livesEl.appendChild(d);
   }
-  // Splatter drops
+
+  // Diff badge
+  const badge = document.getElementById('diff-badge');
+  badge.className = 'diff-badge ' + selectedDiff;
+  badge.textContent = selectedDiff.toUpperCase();
+  badge.style.display = 'block';
+
+  scoreEl.textContent = '0';
+  comboEl.textContent = '';
+  coinHud.textContent = '🪙 ' + coins;
+  document.getElementById('equippedGunName').textContent = gun.name;
+  reloadBarWrap.classList.remove('active');
+  reloadText.classList.remove('active');
+  updateAmmoUI();
+  updateCrosshair();
+
+  gameRunning = true;
+  lastFrame = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function endGame() {
+  gameRunning = false;
+  isMouseDown = false;
+  clearInterval(autoFireInterval);
+  coins += sessionCoins;
+  if (score > highScore) highScore = score;
+  saveData();
+
+  const acc = totalShots > 0 ? Math.round((totalHits/totalShots)*100) : 0;
+  document.getElementById('goTitle').textContent = score >= highScore ? '🏆 HIGH SCORE!' : 'GAME OVER';
+  document.getElementById('goScore').textContent = 'SCORE: ' + score;
+  document.getElementById('goHigh').textContent = 'BEST: ' + highScore;
+  document.getElementById('goCoins').textContent = `🪙 +${sessionCoins} COINS  (Total: ${coins})`;
+  document.getElementById('goFruits').textContent = totalHits;
+  document.getElementById('goAcc').textContent = acc + '%';
+  document.getElementById('goMaxCombo').textContent = maxCombo + 'x';
+  document.getElementById('gameoverScreen').classList.remove('hidden');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SPAWN
+// ═══════════════════════════════════════════════════════
+function spawnFruit() {
+  // Rare golden apple chance: 2%
+  let pool = FRUIT_TYPES;
+  let type;
+  if (Math.random() < 0.02) {
+    type = FRUIT_TYPES.find(f => f.rare);
+  } else {
+    const normal = FRUIT_TYPES.filter(f => !f.rare);
+    type = normal[Math.floor(Math.random() * normal.length)];
+  }
+  const r = type.radius;
+  const x = r + Math.random() * (canvas.width - r * 2);
+  const speedMult = fruitSpeed * (0.85 + Math.random() * 0.6);
+  const cfg = DIFF_CONFIG[selectedDiff];
+  const vy = (2.2 + Math.random() * 2.2) * speedMult;
+  const vx = (Math.random() - 0.5) * 1.2 * speedMult;
+  const spin = (Math.random() - 0.5) * 0.06;
+  fruits.push({ ...type, x, y: -r - 20, vx, vy, spin, angle: Math.random() * Math.PI * 2,
+    alive: true, hit: false, hitTime: 0, opacity: 1 });
+}
+
+// ═══════════════════════════════════════════════════════
+//  PARTICLES
+// ═══════════════════════════════════════════════════════
+function spawnParticles(x, y, color, innerColor, rare) {
+  const count = rare ? 28 : 18;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 10;
+    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 3,
+      radius: 3 + Math.random() * 8, color: Math.random() < 0.5 ? color : innerColor,
+      life: 1, decay: 0.022 + Math.random()*0.02, gravity: 0.35, type:'chunk' });
+  }
   for (let i = 0; i < 10; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 1 + Math.random() * 5;
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      radius: 2 + Math.random() * 4,
-      color: color,
-      life: 1, decay: 0.015 + Math.random() * 0.015,
-      gravity: 0.2, type: 'drop'
-    });
+    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+      radius: 2 + Math.random() * 4, color,
+      life: 1, decay: 0.014 + Math.random()*0.014, gravity: 0.2, type:'drop' });
   }
-  // Sticky splat on screen
-  splats.push({ x, y, color, innerColor, radius: 20 + Math.random() * 30,
-    opacity: 0.7, life: 8 });
+  if (rare) {
+    for (let i = 0; i < 12; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      particles.push({ x, y, vx: Math.cos(angle)*(2+Math.random()*6), vy: Math.sin(angle)*(2+Math.random()*6) - 2,
+        radius: 2 + Math.random() * 3, color: '#ffd700',
+        life: 1, decay: 0.01 + Math.random()*0.01, gravity: 0.1, type:'star' });
+    }
+  }
+  splats.push({ x, y, color, innerColor, radius: (rare?40:20) + Math.random()*30,
+    opacity: 0.7, life: rare ? 12 : 8 });
 }
 
-function spawnMuzzleFlash(x, y) {
-  muzzleFlashes.push({ x, y, life: 1, radius: 18 + Math.random() * 12 });
-}
-
-// ── SHOOT ─────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  SHOOT
+// ═══════════════════════════════════════════════════════
 function shoot(cx, cy) {
   if (!gameRunning || reloading) return;
-  if (ammo <= 0) { triggerReload(); return; }
+  const gun = equippedGun();
+  if (!gun.infinite && ammo <= 0) { triggerReload(); return; }
 
-  ammo--;
-  totalShots++;
+  // Dual pistols fire twice
+  const shots = gun.dual ? 2 : 1;
+  for (let s = 0; s < shots; s++) {
+    if (!gun.infinite && ammo <= 0) break;
+    if (!gun.infinite) ammo--;
+    totalShots++;
+  }
   updateAmmoUI();
   recoilWeapon();
   flashScreen();
-  spawnMuzzleFlash(cx, cy);
+  muzzleFlashes.push({ x: cx, y: cy, life: 1, radius: 18 + Math.random()*12 });
 
-  // Check hits — iterate back-to-front (top fruits first)
+  // LASER: hit everything on a vertical strip
+  if (gun.laser) {
+    let hitAny = false;
+    for (let i = fruits.length - 1; i >= 0; i--) {
+      const f = fruits[i];
+      if (!f.alive || f.hit) continue;
+      if (Math.abs(cx - f.x) < 28) {
+        hitFruit(f, cx, cy);
+        hitAny = true;
+      }
+    }
+    // Draw laser beam
+    muzzleFlashes.push({ x: cx, y: 0, life: 1.5, radius: 6, laser: true, lx: cx });
+    if (!hitAny) { combo = 0; updateCombo(); missEffect(cx, cy); }
+    if (!gun.infinite && ammo === 0) triggerReload();
+    return;
+  }
+
+  // Shotgun spread
+  if (gun.spread > 0 && gun.pellets) {
+    let hitAny = false;
+    for (let p = 0; p < gun.pellets; p++) {
+      const ox = (Math.random() - 0.5) * gun.spread * 30;
+      const oy = (Math.random() - 0.5) * gun.spread * 30;
+      for (let i = fruits.length - 1; i >= 0; i--) {
+        const f = fruits[i];
+        if (!f.alive || f.hit) continue;
+        const dx = (cx + ox) - f.x, dy = (cy + oy) - f.y;
+        if (Math.sqrt(dx*dx + dy*dy) < f.radius * gun.hitRadius) {
+          hitFruit(f, cx+ox, cy+oy);
+          hitAny = true;
+          break;
+        }
+      }
+    }
+    if (!hitAny) { combo = 0; updateCombo(); missEffect(cx, cy); }
+    if (!gun.infinite && ammo === 0) triggerReload();
+    return;
+  }
+
+  // Standard hit
   let hit = false;
   for (let i = fruits.length - 1; i >= 0; i--) {
     const f = fruits[i];
     if (!f.alive || f.hit) continue;
     const dx = cx - f.x, dy = cy - f.y;
-    if (Math.sqrt(dx*dx + dy*dy) < f.radius * 1.1) {
+    if (Math.sqrt(dx*dx+dy*dy) < f.radius * gun.hitRadius) {
       hitFruit(f, cx, cy);
       hit = true;
       break;
     }
   }
-
-  if (!hit) {
-    combo = 0;
-    updateCombo();
-    missEffect(cx, cy);
-  }
-
-  if (ammo === 0) triggerReload();
+  if (!hit) { combo = 0; updateCombo(); missEffect(cx, cy); }
+  if (!gun.infinite && ammo === 0) triggerReload();
 }
 
 function hitFruit(f, cx, cy) {
-  f.hit = true;
-  f.alive = false;
-  f.hitTime = performance.now();
+  f.hit = true; f.alive = false;
   totalHits++;
   combo++;
-
+  if (combo > maxCombo) maxCombo = combo;
   const comboBonus = Math.max(0, combo - 1) * 5;
   const pts = f.points + comboBonus;
   score += pts;
+  const earned = f.coins * (combo > 2 ? 2 : 1);
+  sessionCoins += earned;
+  coins += earned; // live update
   scoreEl.textContent = score;
+  coinHud.textContent = '🪙 ' + coins;
   updateCombo();
-  spawnParticles(f.x, f.y, f.color, f.innerColor);
-  showScorePopup(f.x, f.y - f.radius, '+' + pts, combo > 1 ? '#ffcc00' : '#fff');
-  if (combo > 1) showScorePopup(f.x, f.y - f.radius - 38, combo + 'x COMBO!', '#ff8800');
+  spawnParticles(f.x, f.y, f.color, f.innerColor, f.rare);
+  showPopup(f.x, f.y - f.radius, '+' + pts, combo > 1 ? '#ffcc00' : '#fff', 'score-popup');
+  showPopup(f.x + 30, f.y - f.radius - 22, '+' + earned + '🪙', '#ffd700', 'coin-popup');
+  if (combo > 1) showPopup(f.x, f.y - f.radius - 44, combo + 'x COMBO!', '#ff8800', 'score-popup');
+  if (f.rare) showPopup(f.x, f.y - f.radius - 68, '⭐ GOLDEN FRUIT!', '#ffd700', 'score-popup');
 }
 
-// ── RELOAD ───────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  RELOAD
+// ═══════════════════════════════════════════════════════
 function triggerReload() {
-  if (reloading || ammo === maxAmmo) return;
+  const gun = equippedGun();
+  if (reloading || ammo === maxAmmo || gun.infinite) return;
   reloading = true;
   reloadStart = performance.now();
   reloadBarWrap.classList.add('active');
@@ -553,8 +727,9 @@ function triggerReload() {
 
 function updateReload(now) {
   if (!reloading) return;
+  const gun = equippedGun();
   const elapsed = now - reloadStart;
-  const p = Math.min(elapsed / RELOAD_TIME, 1);
+  const p = Math.min(elapsed / gun.reloadTime, 1);
   reloadBarFill.style.width = (p * 100) + '%';
   if (p >= 1) {
     reloading = false;
@@ -567,149 +742,125 @@ function updateReload(now) {
 }
 
 function updateAmmoUI() {
+  const gun = equippedGun();
   ammoBar.innerHTML = '<span id="ammo-label">AMMO</span>';
-  for (let i = 0; i < maxAmmo; i++) {
+  if (gun.infinite) {
+    const lbl = document.createElement('span');
+    lbl.style.cssText = 'font-family:Bebas Neue;font-size:22px;color:#ff3333;letter-spacing:2px;';
+    lbl.textContent = '∞';
+    ammoBar.appendChild(lbl);
+    return;
+  }
+  const display = Math.min(maxAmmo, 40);
+  for (let i = 0; i < display; i++) {
     const b = document.createElement('div');
     b.className = 'bullet-icon' + (i >= ammo ? ' spent' : '');
     ammoBar.appendChild(b);
   }
+  if (maxAmmo > 40) {
+    const lbl = document.createElement('span');
+    lbl.style.cssText = 'font-family:Bebas Neue;font-size:14px;color:rgba(180,220,255,0.6);margin-left:4px;';
+    lbl.textContent = ammo + '/' + maxAmmo;
+    ammoBar.appendChild(lbl);
+  }
 }
 
-// ── EFFECTS ──────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  EFFECTS
+// ═══════════════════════════════════════════════════════
 function flashScreen() {
   flashEl.style.transition = 'none';
-  flashEl.style.opacity = '0.18';
-  setTimeout(() => {
-    flashEl.style.transition = 'opacity 0.15s';
-    flashEl.style.opacity = '0';
-  }, 20);
+  flashEl.style.opacity = '0.15';
+  setTimeout(() => { flashEl.style.transition = 'opacity 0.15s'; flashEl.style.opacity = '0'; }, 20);
 }
-
 function missEffect(x, y) {
   missFlashEl.style.transition = 'none';
   missFlashEl.style.opacity = '1';
-  setTimeout(() => {
-    missFlashEl.style.transition = 'opacity 0.4s';
-    missFlashEl.style.opacity = '0';
-  }, 30);
+  setTimeout(() => { missFlashEl.style.transition = 'opacity 0.4s'; missFlashEl.style.opacity = '0'; }, 30);
   showPopup(x, y, 'MISS', '#ff4444', 'miss-popup');
 }
-
 function recoilWeapon() {
-  // handled via CSS
-  const c = crosshair;
-  c.classList.add('shoot');
-  setTimeout(() => c.classList.remove('shoot'), 80);
+  crosshair.classList.add('shoot');
+  setTimeout(() => crosshair.classList.remove('shoot'), 80);
 }
-
-function showScorePopup(x, y, text, color) {
-  showPopup(x, y, text, color, 'score-popup');
-}
-
 function showPopup(x, y, text, color, cls) {
   const el = document.createElement('div');
   el.className = cls;
   el.textContent = text;
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  el.style.color = color;
+  el.style.cssText = `left:${x}px;top:${y}px;color:${color};`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 900);
 }
-
 function updateCombo() {
   if (combo > 1) {
     comboEl.textContent = combo + '✕';
     comboEl.classList.add('pop');
     setTimeout(() => comboEl.classList.remove('pop'), 100);
-  } else {
-    comboEl.textContent = '';
-  }
+  } else comboEl.textContent = '';
 }
-
 function loseLife() {
   lives--;
   const lifeEl = document.getElementById('life' + lives);
   if (lifeEl) lifeEl.classList.add('lost');
-  combo = 0;
-  updateCombo();
-
+  combo = 0; updateCombo();
   missFlashEl.style.transition = 'none';
   missFlashEl.style.opacity = '1';
-  setTimeout(() => {
-    missFlashEl.style.transition = 'opacity 0.6s';
-    missFlashEl.style.opacity = '0';
-  }, 50);
-
+  setTimeout(() => { missFlashEl.style.transition = 'opacity 0.6s'; missFlashEl.style.opacity = '0'; }, 50);
   if (lives <= 0) endGame();
 }
 
-// ── START / END ───────────────────────────────────────────────
-function startGame() {
-  document.getElementById('startScreen').classList.add('hidden');
-  document.getElementById('gameoverScreen').classList.add('hidden');
-
-  fruits = []; particles = []; muzzleFlashes = []; splats = [];
-  score = 0; lives = 3; combo = 0;
-  totalShots = 0; totalHits = 0;
-  ammo = maxAmmo; reloading = false;
-  spawnTimer = 0; spawnInterval = 1200;
-  fruitSpeed = 1; diffTimer = 0;
-  fruitsSlipped = 0;
-
-  scoreEl.textContent = '0';
-  comboEl.textContent = '';
-  for (let i = 0; i < 3; i++) {
-    document.getElementById('life' + i)?.classList.remove('lost');
-  }
-  reloadBarWrap.classList.remove('active');
-  reloadText.classList.remove('active');
-  updateAmmoUI();
-
-  gameRunning = true;
-  lastFrame = performance.now();
-  requestAnimationFrame(gameLoop);
+// ═══════════════════════════════════════════════════════
+//  CROSSHAIR
+// ═══════════════════════════════════════════════════════
+function updateCrosshair() {
+  const gun = equippedGun();
+  const svg = document.getElementById('crosshairSvg');
+  const type = gun.crosshair || 'default';
+  const crosshairTemplates = {
+    default: `<circle cx="22" cy="22" r="10" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/>
+      <circle cx="22" cy="22" r="2" fill="rgba(255,80,80,0.95)"/>
+      <line x1="22" y1="2" x2="22" y2="12" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
+      <line x1="22" y1="32" x2="22" y2="42" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
+      <line x1="2" y1="22" x2="12" y2="22" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
+      <line x1="32" y1="22" x2="42" y2="22" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>`,
+    sniper: `<circle cx="22" cy="22" r="18" fill="none" stroke="rgba(0,255,136,0.7)" stroke-width="1"/>
+      <line x1="22" y1="0" x2="22" y2="44" stroke="rgba(0,255,136,0.6)" stroke-width="1"/>
+      <line x1="0" y1="22" x2="44" y2="22" stroke="rgba(0,255,136,0.6)" stroke-width="1"/>
+      <circle cx="22" cy="22" r="2" fill="#00ff88"/>
+      <circle cx="22" cy="22" r="5" fill="none" stroke="rgba(0,255,136,0.9)" stroke-width="1.5"/>`,
+    wide: `<circle cx="22" cy="22" r="14" fill="none" stroke="rgba(255,136,0,0.7)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <circle cx="22" cy="22" r="2" fill="#ff8800"/>
+      <line x1="22" y1="4" x2="22" y2="11" stroke="rgba(255,136,0,0.8)" stroke-width="2"/>
+      <line x1="22" y1="33" x2="22" y2="40" stroke="rgba(255,136,0,0.8)" stroke-width="2"/>
+      <line x1="4" y1="22" x2="11" y2="22" stroke="rgba(255,136,0,0.8)" stroke-width="2"/>
+      <line x1="33" y1="22" x2="40" y2="22" stroke="rgba(255,136,0,0.8)" stroke-width="2"/>`,
+    revolver: `<circle cx="22" cy="22" r="8" fill="none" stroke="rgba(255,215,0,0.9)" stroke-width="2"/>
+      <circle cx="22" cy="22" r="2.5" fill="#ffd700"/>
+      <line x1="22" y1="4" x2="22" y2="14" stroke="rgba(255,215,0,0.8)" stroke-width="2"/>
+      <line x1="22" y1="30" x2="22" y2="40" stroke="rgba(255,215,0,0.8)" stroke-width="2"/>
+      <line x1="4" y1="22" x2="14" y2="22" stroke="rgba(255,215,0,0.8)" stroke-width="2"/>
+      <line x1="30" y1="22" x2="40" y2="22" stroke="rgba(255,215,0,0.8)" stroke-width="2"/>
+      <circle cx="22" cy="22" r="20" fill="none" stroke="rgba(255,215,0,0.2)" stroke-width="1"/>`,
+  };
+  svg.innerHTML = crosshairTemplates[type] || crosshairTemplates.default;
 }
 
-function endGame() {
-  gameRunning = false;
-  if (score > highScore) highScore = score;
-  const acc = totalShots > 0 ? Math.round((totalHits / totalShots) * 100) : 0;
-
-  document.getElementById('goTitle').textContent = score > highScore - 1 ? '🏆 HIGH SCORE!' : 'GAME OVER';
-  document.getElementById('goScore').textContent = 'SCORE: ' + score;
-  document.getElementById('goHigh').textContent = 'BEST: ' + highScore;
-  document.getElementById('goFruits').textContent = `Fruits blasted: ${totalHits}`;
-  document.getElementById('goAccuracy').textContent = `Accuracy: ${acc}%`;
-  document.getElementById('gameoverScreen').classList.remove('hidden');
-}
-
-// ── DRAW ──────────────────────────────────────────────────────
-function drawBackground(dt) {
-  // Dark jungle gradient bg
+// ═══════════════════════════════════════════════════════
+//  DRAW
+// ═══════════════════════════════════════════════════════
+function drawBackground() {
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
   grad.addColorStop(0, '#0d1a0a');
   grad.addColorStop(0.6, '#0a140a');
   grad.addColorStop(1, '#060d06');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle grid lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.018)';
   ctx.lineWidth = 1;
-  const gsize = 60;
-  for (let x = 0; x < canvas.width; x += gsize) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-  }
-  for (let y = 0; y < canvas.height; y += gsize) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-  }
-
-  // Vignette
-  const vig = ctx.createRadialGradient(
-    canvas.width/2, canvas.height/2, canvas.height * 0.3,
-    canvas.width/2, canvas.height/2, canvas.height
-  );
+  const g = 60;
+  for (let x = 0; x < canvas.width; x += g) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+  for (let y = 0; y < canvas.height; y += g) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+  const vig = ctx.createRadialGradient(canvas.width/2, canvas.height/2, canvas.height*0.3, canvas.width/2, canvas.height/2, canvas.height);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, 'rgba(0,0,0,0.65)');
   ctx.fillStyle = vig;
@@ -717,16 +868,16 @@ function drawBackground(dt) {
 }
 
 function drawSplats() {
-  for (let s of splats) {
+  for (const s of splats) {
     ctx.save();
-    ctx.globalAlpha = s.opacity * 0.55;
+    ctx.globalAlpha = s.opacity * 0.5;
     const grad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.radius);
     grad.addColorStop(0, s.innerColor);
     grad.addColorStop(0.5, s.color);
     grad.addColorStop(1, 'transparent');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+    ctx.arc(s.x, s.y, s.radius, 0, Math.PI*2);
     ctx.fill();
     ctx.restore();
   }
@@ -737,162 +888,171 @@ function drawFruit(f) {
   ctx.translate(f.x, f.y);
   ctx.rotate(f.angle);
   ctx.globalAlpha = f.opacity;
-
   const r = f.radius;
-
-  // Shadow
   ctx.shadowColor = 'rgba(0,0,0,0.5)';
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 4;
-
-  // Outer skin
-  const grad = ctx.createRadialGradient(-r*0.3, -r*0.3, r*0.1, 0, 0, r);
+  const grad = ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1,0,0,r);
   grad.addColorStop(0, lighten(f.color, 60));
   grad.addColorStop(0.5, f.color);
   grad.addColorStop(1, darken(f.color, 40));
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI*2);
   ctx.fill();
-
-  // Shine
+  if (f.rare) {
+    ctx.shadowBlur = 20; ctx.shadowColor = '#ffd700';
+    ctx.strokeStyle = 'rgba(255,215,0,0.7)'; ctx.lineWidth = 2;
+    ctx.stroke();
+  }
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  const shine = ctx.createRadialGradient(-r*0.35, -r*0.35, 0, -r*0.3, -r*0.3, r*0.55);
+  const shine = ctx.createRadialGradient(-r*0.35,-r*0.35,0,-r*0.3,-r*0.3,r*0.55);
   shine.addColorStop(0, 'rgba(255,255,255,0.55)');
   shine.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = shine;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Emoji label
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
   ctx.rotate(-f.angle);
-  ctx.font = `${r * 1.25}px serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowBlur = 6;
-  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.font = `${r*1.25}px serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowBlur = 6; ctx.shadowColor = 'rgba(0,0,0,0.4)';
   ctx.fillText(f.emoji, 0, 0);
-
   ctx.restore();
 }
 
 function drawParticles() {
-  for (let p of particles) {
+  for (const p of particles) {
     ctx.save();
     ctx.globalAlpha = p.life * 0.9;
     ctx.fillStyle = p.color;
     ctx.shadowColor = p.color;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = p.type === 'star' ? 12 : 6;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI*2);
     ctx.fill();
     ctx.restore();
   }
 }
 
 function drawMuzzleFlashes() {
-  for (let m of muzzleFlashes) {
+  for (const m of muzzleFlashes) {
     ctx.save();
     ctx.globalAlpha = m.life * 0.9;
-    const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.radius * 2);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.3, '#ffee88');
-    grad.addColorStop(1, 'transparent');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.radius * 2, 0, Math.PI * 2);
-    ctx.fill();
+    if (m.laser) {
+      // Laser beam
+      const lg = ctx.createLinearGradient(m.lx, 0, m.lx, canvas.height);
+      lg.addColorStop(0, 'rgba(255,0,80,0)');
+      lg.addColorStop(0.3, 'rgba(255,0,80,0.7)');
+      lg.addColorStop(0.7, 'rgba(255,0,80,0.7)');
+      lg.addColorStop(1, 'rgba(255,0,80,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(m.lx - 3, 0, 6, canvas.height);
+    } else {
+      const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.radius*2);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.3, '#ffee88');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.radius*2, 0, Math.PI*2); ctx.fill();
+    }
     ctx.restore();
   }
 }
 
-function drawWeapon() {
-  // Draw a stylized gun at bottom right
-  const gw = Math.min(canvas.width * 0.32, 320);
+function drawGun() {
+  const gun = equippedGun();
+  const gw = Math.min(canvas.width * 0.30, 300);
   const gh = gw * 0.5;
-  const gx = canvas.width - gw * 0.82;
-  const gy = canvas.height - gh * 0.72;
-
+  const gx = canvas.width - gw * 0.78;
+  const gy = canvas.height - gh * 0.68;
   ctx.save();
   ctx.translate(gx + gw/2, gy + gh/2);
+  ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 20;
 
-  // Body
-  ctx.shadowColor = 'rgba(0,0,0,0.8)';
-  ctx.shadowBlur = 20;
+  // Color tint per gun
+  const tint = gun.color || '#1a1a1a';
+
+  // Main body
   ctx.fillStyle = '#1a1a1a';
-  roundRect(ctx, -gw*0.5, -gh*0.15, gw*0.85, gh*0.3, 8);
-  ctx.fill();
+  roundRect(ctx, -gw*0.5, -gh*0.15, gw*0.85, gh*0.3, 8); ctx.fill();
 
-  // Barrel
-  ctx.fillStyle = '#111';
-  roundRect(ctx, gw*0.28, -gh*0.08, gw*0.22, gh*0.16, 4);
-  ctx.fill();
-  ctx.fillStyle = '#333';
-  roundRect(ctx, gw*0.44, -gh*0.05, gw*0.06, gh*0.1, 3);
-  ctx.fill();
-
-  // Grip
-  ctx.fillStyle = '#222';
-  ctx.beginPath();
-  ctx.moveTo(-gw*0.1, gh*0.15);
-  ctx.lineTo(gw*0.1, gh*0.15);
-  ctx.lineTo(gw*0.07, gh*0.48);
-  ctx.lineTo(-gw*0.13, gh*0.48);
-  ctx.closePath();
-  ctx.fill();
-
-  // Trigger guard
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(gw*0.02, gh*0.22, gh*0.18, 0, Math.PI);
-  ctx.stroke();
-
-  // Slide details
-  ctx.fillStyle = '#2a2a2a';
-  roundRect(ctx, -gw*0.35, -gh*0.18, gw*0.6, gh*0.36, 6);
-  ctx.fill();
-  ctx.fillStyle = '#3a3a3a';
-  for (let i = 0; i < 5; i++) {
-    roundRect(ctx, -gw*0.32 + i * gw*0.07, -gh*0.12, gw*0.04, gh*0.24, 2);
-    ctx.fill();
+  // Gun-specific details
+  if (gun.id === 'shotgun') {
+    // Double barrel
+    ctx.fillStyle = '#111';
+    roundRect(ctx, gw*0.28, -gh*0.12, gw*0.24, gh*0.1, 3); ctx.fill();
+    roundRect(ctx, gw*0.28, gh*0.02, gw*0.24, gh*0.1, 3); ctx.fill();
+  } else if (gun.id === 'minigun') {
+    // Rotating barrels hint
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = '#111';
+      roundRect(ctx, gw*0.28 + i*gw*0.04, -gh*0.09, gw*0.19, gh*0.06, 2); ctx.fill();
+    }
+  } else if (gun.id === 'laser') {
+    ctx.fillStyle = '#ff0055';
+    roundRect(ctx, gw*0.28, -gh*0.04, gw*0.26, gh*0.08, 3); ctx.fill();
+    ctx.shadowColor = '#ff0055'; ctx.shadowBlur = 14;
+    ctx.strokeStyle = '#ff0055'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gw*0.52, 0); ctx.lineTo(gw*0.7, 0); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#111';
+    roundRect(ctx, gw*0.28, -gh*0.08, gw*0.22, gh*0.16, 4); ctx.fill();
   }
 
-  // Sight
-  ctx.fillStyle = '#ff3333';
-  ctx.fillRect(gw*0.22, -gh*0.22, 5, 8);
-  ctx.fillStyle = '#555';
-  ctx.fillRect(-gw*0.3, -gh*0.22, 8, 8);
+  // Grip
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.moveTo(-gw*0.1, gh*0.15); ctx.lineTo(gw*0.1, gh*0.15);
+  ctx.lineTo(gw*0.07, gh*0.48); ctx.lineTo(-gw*0.13, gh*0.48); ctx.closePath(); ctx.fill();
 
+  // Slide
+  ctx.fillStyle = '#2a2a2a';
+  roundRect(ctx, -gw*0.35, -gh*0.18, gw*0.6, gh*0.36, 6); ctx.fill();
+
+  // Color accent stripe
+  ctx.fillStyle = tint + '55';
+  roundRect(ctx, -gw*0.35, gh*0.06, gw*0.6, gh*0.06, 2); ctx.fill();
+
+  // Sight
+  ctx.shadowColor = '#ff3333'; ctx.shadowBlur = 6;
+  ctx.fillStyle = '#ff3333'; ctx.fillRect(gw*0.22, -gh*0.22, 5, 8);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#555'; ctx.fillRect(-gw*0.3, -gh*0.22, 8, 8);
+
+  // Dual guns indicator
+  if (gun.dual) {
+    ctx.save(); ctx.translate(-gw*0.1, gh*0.08); ctx.scale(0.6, 0.6);
+    ctx.fillStyle = '#333';
+    roundRect(ctx, -gw*0.5, -gh*0.15, gw*0.85, gh*0.3, 8); ctx.fill();
+    ctx.restore();
+  }
   ctx.restore();
 }
 
-// ── GAME LOOP ─────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  GAME LOOP
+// ═══════════════════════════════════════════════════════
 function gameLoop(now) {
   if (!gameRunning) return;
   const dt = Math.min(now - lastFrame, 50);
   lastFrame = now;
-  frameTime += dt;
   diffTimer += dt;
+  const cfg = DIFF_CONFIG[selectedDiff];
 
-  // Difficulty ramp every 15 seconds
-  if (diffTimer > 15000) {
+  if (diffTimer > cfg.rampTime) {
     diffTimer = 0;
-    fruitSpeed = Math.min(fruitSpeed + 0.18, 2.8);
-    spawnInterval = Math.max(spawnInterval - 80, 500);
+    fruitSpeed = Math.min(fruitSpeed + cfg.rampSpeed, 3.2);
+    spawnInterval = Math.max(spawnInterval - cfg.rampSpawn, cfg.minSpawn);
   }
 
-  // Spawn fruits
   spawnTimer += dt;
   if (spawnTimer >= spawnInterval) {
     spawnTimer = 0;
-    const count = Math.random() < 0.25 ? 2 : 1;
+    const count = selectedDiff === 'insane' ? (Math.random()<0.4?3:Math.random()<0.5?2:1) : Math.random()<0.25 ? 2 : 1;
     for (let i = 0; i < count; i++) spawnFruit();
   }
 
-  // Physics
-  for (let f of fruits) {
+  for (const f of fruits) {
     if (!f.alive) continue;
     f.vy += 0.045 * dt * 0.5;
     f.x += f.vx * dt * 0.06;
@@ -900,7 +1060,6 @@ function gameLoop(now) {
     f.angle += f.spin * dt * 0.05;
   }
 
-  // Check fruit hitting ground
   fruits = fruits.filter(f => {
     if (!f.alive) return false;
     if (f.y - f.radius > canvas.height) {
@@ -911,54 +1070,69 @@ function gameLoop(now) {
     return true;
   });
 
-  // Particles
-  for (let p of particles) {
+  for (const p of particles) {
     p.x += p.vx * dt * 0.055;
     p.y += p.vy * dt * 0.055;
     p.vy += p.gravity * dt * 0.055;
     p.life -= p.decay * dt * 0.06;
   }
   particles = particles.filter(p => p.life > 0);
-
-  // Muzzle flashes
-  for (let m of muzzleFlashes) m.life -= 0.15 * dt * 0.06;
+  for (const m of muzzleFlashes) m.life -= 0.15 * dt * 0.06;
   muzzleFlashes = muzzleFlashes.filter(m => m.life > 0);
-
-  // Splats fade
-  for (let s of splats) s.life -= 0.005 * dt * 0.06;
-  splats = splats.filter(s => s.life > 0 && (s.opacity = Math.min(0.7, s.life * 0.1)));
+  for (const s of splats) s.life -= 0.004 * dt * 0.06;
+  splats = splats.filter(s => {
+    s.opacity = Math.min(0.7, s.life * 0.1);
+    return s.life > 0;
+  });
 
   updateReload(now);
 
-  // DRAW
-  drawBackground(dt);
+  drawBackground();
   drawSplats();
   drawParticles();
-  for (let f of fruits) drawFruit(f);
+  for (const f of fruits) drawFruit(f);
   drawMuzzleFlashes();
-  drawWeapon();
+  drawGun();
 
   requestAnimationFrame(gameLoop);
 }
 
-// ── INPUT ─────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════════════════════
 document.addEventListener('mousemove', e => {
-  mouseX = e.clientX;
-  mouseY = e.clientY;
+  mouseX = e.clientX; mouseY = e.clientY;
   crosshair.style.left = mouseX + 'px';
   crosshair.style.top = mouseY + 'px';
 });
 
-document.addEventListener('click', e => {
+document.addEventListener('mousedown', e => {
   if (!gameRunning) return;
+  isMouseDown = true;
   shoot(e.clientX, e.clientY);
+  const gun = equippedGun();
+  if (gun.autoFire) {
+    const interval = gun.id === 'minigun' ? 80 : 140;
+    autoFireInterval = setInterval(() => {
+      if (isMouseDown && gameRunning) shoot(mouseX, mouseY);
+      else clearInterval(autoFireInterval);
+    }, interval);
+  }
+});
+
+document.addEventListener('mouseup', () => {
+  isMouseDown = false;
+  clearInterval(autoFireInterval);
+});
+
+document.addEventListener('click', e => {
+  // handled by mousedown for autofire guns; click handles non-auto
 });
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyR' && gameRunning && !reloading) triggerReload();
 });
 
-// Touch
 document.addEventListener('touchstart', e => {
   if (!gameRunning) return;
   e.preventDefault();
@@ -976,36 +1150,29 @@ document.addEventListener('touchmove', e => {
   crosshair.style.top = mouseY + 'px';
 });
 
-// ── COLOR HELPERS ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  COLOR HELPERS
+// ═══════════════════════════════════════════════════════
 function lighten(hex, amt) {
   const n = parseInt(hex.replace('#',''), 16);
-  let r = Math.min(255, (n >> 16) + amt);
-  let g = Math.min(255, ((n >> 8) & 0xff) + amt);
-  let b = Math.min(255, (n & 0xff) + amt);
-  return `rgb(${r},${g},${b})`;
+  return `rgb(${Math.min(255,(n>>16)+amt)},${Math.min(255,((n>>8)&0xff)+amt)},${Math.min(255,(n&0xff)+amt)})`;
 }
 function darken(hex, amt) {
   const n = parseInt(hex.replace('#',''), 16);
-  let r = Math.max(0, (n >> 16) - amt);
-  let g = Math.max(0, ((n >> 8) & 0xff) - amt);
-  let b = Math.max(0, (n & 0xff) - amt);
-  return `rgb(${r},${g},${b})`;
+  return `rgb(${Math.max(0,(n>>16)-amt)},${Math.max(0,((n>>8)&0xff)-amt)},${Math.max(0,(n&0xff)-amt)})`;
 }
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
-  ctx.moveTo(x+r, y);
-  ctx.lineTo(x+w-r, y);
-  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
-  ctx.lineTo(x+w, y+h-r);
-  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
-  ctx.lineTo(x+r, y+h);
-  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
-  ctx.lineTo(x, y+r);
-  ctx.quadraticCurveTo(x, y, x+r, y);
-  ctx.closePath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
 
+// ── INIT ─────────────────────────────────────────────────
 updateAmmoUI();
+updateCrosshair();
+document.getElementById('shopCoinCount').textContent = coins;
 </script>
 </body>
 </html>
